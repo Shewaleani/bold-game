@@ -1,6 +1,6 @@
 # BOLD — Tap Rush
 
-A tiny, dependency-free reaction game. Tap the glowing target as many times as you can in 20 seconds, then try to beat your personal best.
+A tiny, dependency-free arcade reaction game. Hit green targets, collect gold bonuses, dodge red decoys, and build a streak multiplier before the 20-second timer runs out.
 
 ## Play
 

@@ -23,15 +23,18 @@
       padding: 24px;
       background: radial-gradient(ellipse at 50% 0%, #27251e 0, #101114 58%);
     }
-    main { width: min(100%, 680px); }
+    main { width: min(100%, 760px); }
     .eyebrow { color: #c9fa58; font-size: .75rem; font-weight: 800; letter-spacing: .22em; }
     h1 { margin: 8px 0 4px; font-size: clamp(3rem, 12vw, 5.8rem); line-height: .95; letter-spacing: -.08em; }
     h1 span { color: #c9fa58; }
     .intro { margin: 14px 0 26px; color: #aaa9a4; font-size: 1rem; }
-    .stats { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
     .stat { flex: 1; padding: 14px 16px; border: 1px solid #30312f; border-radius: 14px; background: #191a1c; }
     .stat-label { display: block; color: #969792; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
     .stat-value { display: block; margin-top: 3px; font-size: 1.6rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .timer-track { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: #30312f; }
+    .timer-fill { width: 100%; height: 100%; border-radius: inherit; background: #c9fa58; transition: width 250ms linear, background 250ms ease; }
+    .stat--urgent .timer-fill { background: #ff6d68; }
     .arena {
       position: relative;
       height: min(54vh, 360px);
@@ -44,6 +47,16 @@
       background-size: 18px 18px;
       touch-action: manipulation;
     }
+    .arena::after {
+      position: absolute;
+      inset: 0;
+      border: 1px solid #c9fa5800;
+      border-radius: inherit;
+      content: "";
+      pointer-events: none;
+      transition: border-color 180ms ease;
+    }
+    .arena:has(.target--bonus:not([hidden]))::after { border-color: #ffd16655; }
     .message { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; }
     .message strong { font-size: 1.4rem; }
     .message p { margin: 0; color: #a4a59f; }
@@ -59,10 +72,17 @@
       transition: transform 90ms ease, filter 90ms ease;
       animation: pop 140ms ease-out;
     }
+    .target::after { content: "+"; color: #151611; font-size: 1.8rem; font-weight: 900; }
+    .target--bonus { background: #ffd166; box-shadow: 0 0 34px #ffd16680; }
+    .target--bonus::after { content: "★"; }
+    .target--decoy { background: #ff6d68; box-shadow: 0 0 34px #ff6d6870; }
+    .target--decoy::after { content: "×"; }
     .target:hover { filter: brightness(1.12); transform: scale(1.08); }
     .target:active { transform: scale(.88); }
     .target:focus-visible, .start:focus-visible { outline: 3px solid white; outline-offset: 4px; }
     .target[hidden] { display: none; }
+    .feedback { position: absolute; z-index: 1; right: 16px; bottom: 14px; color: #c9fa58; font-size: .8rem; font-weight: 850; letter-spacing: .08em; pointer-events: none; }
+    .message { z-index: 2; }
     .start {
       justify-self: center;
       padding: 12px 20px;
@@ -75,8 +95,20 @@
       cursor: pointer;
     }
     .start:hover { background: #d7ff7b; }
-    .hint { margin: 14px 2px 0; color: #83847f; font-size: .8rem; text-align: center; }
+    .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; color: #a4a59f; font-size: .78rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend i { width: 9px; height: 9px; border-radius: 50%; background: #c9fa58; box-shadow: 0 0 10px #c9fa5880; }
+    .legend .bonus-dot { background: #ffd166; box-shadow: 0 0 10px #ffd16680; }
+    .legend .decoy-dot { background: #ff6d68; box-shadow: 0 0 10px #ff6d6880; }
+    .hint { margin: 10px 2px 0; color: #777872; font-size: .75rem; text-align: center; }
     @keyframes pop { from { opacity: .4; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+    @media (max-width: 520px) {
+      body { padding: 18px; }
+      .stats { gap: 7px; }
+      .stat { padding: 11px 9px; }
+      .stat-label { font-size: .62rem; letter-spacing: .08em; }
+      .stat-value { font-size: 1.35rem; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
 </head>
@@ -84,21 +116,26 @@
   <main>
     <div class="eyebrow">A 20-SECOND REACTION GAME</div>
     <h1>BOLD<span>.</span></h1>
-    <p class="intro">Tap the glowing dot. Go fast. Beat your best.</p>
+    <p class="intro">A tiny neon arcade. Chase the gold, dodge the red, build your streak.</p>
     <section class="stats" aria-label="Game statistics">
       <div class="stat"><span class="stat-label">SCORE</span><span class="stat-value" id="score">0</span></div>
-      <div class="stat"><span class="stat-label">TIME</span><span class="stat-value"><span id="time">20</span>s</span></div>
+      <div class="stat" id="time-stat"><span class="stat-label">TIME</span><span class="stat-value"><span id="time">20</span>s</span><div class="timer-track" role="progressbar" aria-label="Time remaining" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"><div class="timer-fill" id="timer-fill"></div></div></div>
       <div class="stat"><span class="stat-label">BEST</span><span class="stat-value" id="best">0</span></div>
+      <div class="stat"><span class="stat-label">STREAK</span><span class="stat-value" id="streak">0×1</span></div>
     </section>
     <section class="arena" id="arena" aria-label="Game area">
       <div class="message" id="message">
-        <strong id="message-title">Ready when you are.</strong>
-        <p id="message-copy">You have 20 seconds. Make every tap count.</p>
+        <strong id="message-title">Ready to go bold?</strong>
+        <p id="message-copy">20 seconds. Hit green, grab gold, avoid red.</p>
         <button class="start" id="start" type="button">LET'S PLAY</button>
       </div>
       <button class="target" id="target" type="button" aria-label="Tap the glowing target" hidden></button>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
     </section>
-    <p class="hint">Tip: the target moves after every tap. Play with mouse, touch, or keyboard.</p>
+    <div class="legend" aria-label="Target scoring">
+      <span><i></i>Green +1</span><span><i class="bonus-dot"></i>Gold +3</span><span><i class="decoy-dot"></i>Red −2 &amp; streak reset</span>
+    </div>
+    <p class="hint">Every 5 clean hits boosts your multiplier. Play with mouse, touch, or keyboard.</p>
   </main>
   <script>
     const arena = document.querySelector('#arena');
@@ -107,10 +144,17 @@
     const scoreOutput = document.querySelector('#score');
     const timeOutput = document.querySelector('#time');
     const bestOutput = document.querySelector('#best');
+    const streakOutput = document.querySelector('#streak');
     const message = document.querySelector('#message');
     const messageTitle = document.querySelector('#message-title');
     const messageCopy = document.querySelector('#message-copy');
+    const timerFill = document.querySelector('#timer-fill');
+    const timerProgress = document.querySelector('[role="progressbar"]');
+    const timeStat = document.querySelector('#time-stat');
+    const feedback = document.querySelector('#feedback');
     let score = 0;
+    let streak = 0;
+    let bestStreakThisRound = 0;
     let secondsLeft = 20;
     let timerId;
     let best = Number(localStorage.getItem('bold-tap-rush-best')) || 0;
@@ -120,15 +164,20 @@
       const padding = 12;
       const maxX = Math.max(padding, arena.clientWidth - target.offsetWidth - padding);
       const maxY = Math.max(padding, arena.clientHeight - target.offsetHeight - padding);
+      const roll = Math.random();
+      const kind = roll < 0.16 ? 'bonus' : roll < 0.31 ? 'decoy' : 'regular';
+      target.className = `target${kind === 'regular' ? '' : ` target--${kind}`}`;
+      target.setAttribute('aria-label', kind === 'bonus' ? 'Gold bonus target, worth 3 points' : kind === 'decoy' ? 'Red decoy, avoid it' : 'Green target, worth 1 point');
       target.style.left = `${padding + Math.random() * (maxX - padding)}px`;
       target.style.top = `${padding + Math.random() * (maxY - padding)}px`;
+      return kind;
     }
 
     function endGame() {
       window.clearInterval(timerId);
       target.hidden = true;
-      messageTitle.textContent = score > best ? 'New personal best!' : 'Time is up!';
-      messageCopy.textContent = `You scored ${score}. ${score > best ? 'That is your new record.' : 'Can you beat it next round?'}`;
+      messageTitle.textContent = score > best ? 'New personal best!' : 'Round complete!';
+      messageCopy.textContent = `You scored ${score} with a best streak of ${bestStreakThisRound}. ${score > best ? 'That is your new record!' : 'One more round?'}`;
       if (score > best) {
         best = score;
         bestOutput.textContent = best;
@@ -136,13 +185,21 @@
       }
       startButton.textContent = 'PLAY AGAIN';
       message.hidden = false;
+      feedback.textContent = 'TIME!';
     }
 
     function startGame() {
+      window.clearInterval(timerId);
       score = 0;
+      streak = 0;
+      bestStreakThisRound = 0;
       secondsLeft = 20;
       scoreOutput.textContent = score;
       timeOutput.textContent = secondsLeft;
+      streakOutput.textContent = '0×1';
+      timerFill.style.width = '100%';
+      timeStat.classList.remove('stat--urgent');
+      feedback.textContent = '';
       message.hidden = true;
       target.hidden = false;
       moveTarget();
@@ -150,14 +207,31 @@
       timerId = window.setInterval(() => {
         secondsLeft -= 1;
         timeOutput.textContent = secondsLeft;
+        timerFill.style.width = `${secondsLeft * 5}%`;
+        timerProgress.setAttribute('aria-valuenow', secondsLeft);
+        timeStat.classList.toggle('stat--urgent', secondsLeft <= 5);
         if (secondsLeft <= 0) endGame();
       }, 1000);
     }
 
     target.addEventListener('click', () => {
       if (secondsLeft <= 0 || target.hidden) return;
-      score += 1;
+      const kind = target.classList.contains('target--bonus') ? 'bonus' : target.classList.contains('target--decoy') ? 'decoy' : 'regular';
+      if (kind === 'decoy') {
+        score = Math.max(0, score - 2);
+        streak = 0;
+        feedback.textContent = 'DECOY! −2 · STREAK RESET';
+      } else {
+        streak += 1;
+        bestStreakThisRound = Math.max(bestStreakThisRound, streak);
+        const multiplier = Math.min(5, 1 + Math.floor(streak / 5));
+        const points = (kind === 'bonus' ? 3 : 1) * multiplier;
+        score += points;
+        feedback.textContent = `${kind === 'bonus' ? 'BONUS' : 'NICE'}! +${points} · ${streak} STREAK`;
+      }
       scoreOutput.textContent = score;
+      const multiplier = Math.min(5, 1 + Math.floor(streak / 5));
+      streakOutput.textContent = `${streak}×${multiplier}`;
       moveTarget();
     });
     startButton.addEventListener('click', startGame);
