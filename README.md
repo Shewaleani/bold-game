@@ -1,3 +1,12 @@
+I'm an MCA first-year student at SGM College and a BCA graduate from Shivraj College.
+
+I'm exploring how to build useful software products and develop my own brand, with interests in entrepreneurship, blockchain, and IT services.
+
+## Currently learning
+Java, Python, C++, and DBMS.
+
+## Featured project
+[BOLD — Tap Rush](https://github.com/Shewaleani/bold-game) — a dependency-free reaction game with bonus targets, decoys, and a streak multiplier
 # BOLD — Tap Rush
 
 A tiny, dependency-free arcade reaction game. Hit green targets, collect gold bonuses, dodge red decoys, and build a streak multiplier before the 20-second timer runs out.
