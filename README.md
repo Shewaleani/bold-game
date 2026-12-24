@@ -21,7 +21,7 @@ Open `index.html` in any modern browser. No install or build step is needed.
 
 ## Maintenance
 
-Daily maintenance check: 2026-12-23.
+Daily maintenance check: 2026-12-24.
 
 ## Deploy
 
