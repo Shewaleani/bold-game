@@ -157,7 +157,13 @@
     let bestStreakThisRound = 0;
     let secondsLeft = 20;
     let timerId;
-    let best = Number(localStorage.getItem('bold-tap-rush-best')) || 0;
+    let roundStartedAt;
+    let best = 0;
+    try {
+      best = Number(localStorage.getItem('bold-tap-rush-best')) || 0;
+    } catch {
+      best = 0;
+    }
     bestOutput.textContent = best;
 
     function moveTarget() {
@@ -181,7 +187,11 @@
       if (score > best) {
         best = score;
         bestOutput.textContent = best;
-        localStorage.setItem('bold-tap-rush-best', String(best));
+        try {
+          localStorage.setItem('bold-tap-rush-best', String(best));
+        } catch {
+          // The score still remains available for this session.
+        }
       }
       startButton.textContent = 'PLAY AGAIN';
       message.hidden = false;
@@ -204,8 +214,9 @@
       target.hidden = false;
       moveTarget();
       target.focus();
+      roundStartedAt = Date.now();
       timerId = window.setInterval(() => {
-        secondsLeft -= 1;
+        secondsLeft = Math.max(0, 20 - Math.floor((Date.now() - roundStartedAt) / 1000));
         timeOutput.textContent = secondsLeft;
         timerFill.style.width = `${secondsLeft * 5}%`;
         timerProgress.setAttribute('aria-valuenow', secondsLeft);
